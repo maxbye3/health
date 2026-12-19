@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {dayRange, localDate, shiftDate} from '../site/calendar.mjs';
+import {fetchDay, googleClient, healthScopes} from '../site/google-health.mjs';
+import {buildSnapshot, canReplace} from '../site/snapshot.mjs';
+
+test('London midnight spans spring and autumn clock changes', () => {
+  for (const [date, hours] of [['2026-03-29', 23], ['2026-10-25', 25], ['2026-12-18', 24]]) {
+    const {startTime, endTime} = dayRange(date);
+    assert.equal((Date.parse(endTime) - Date.parse(startTime)) / 3600000, hours);
+    assert.equal(localDate(new Date(startTime)), date);
+  }
+  assert.equal(shiftDate('2026-01-01', -1), '2025-12-31');
+  assert.throws(() => shiftDate('2026-02-31', 1));
+});
+
+test('Google response pagination preserves measured zero, DST hours and session duration', async () => {
+  const date = '2026-10-25';
+  const payload = (url, body) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/steps/dataPoints:rollUp')) {
+      assert.equal(body.windowSize, '3600s');
+      assert.equal(body.range.startTime, '2026-10-24T23:00:00.000Z');
+      assert.equal(body.range.endTime, '2026-10-26T00:00:00.000Z');
+      return body.pageToken ? {rollupDataPoints: [
+        {startTime: '2026-10-25T01:00:00Z', steps: {countSum: '12'}},
+      ]} : {nextPageToken: '2', rollupDataPoints: [
+        {startTime: '2026-10-25T00:00:00Z', steps: {countSum: '0'}},
+        {startTime: '2026-10-25T02:00:00Z'},
+      ]};
+    }
+    if (path.endsWith('/exercise/dataPoints:reconcile')) {
+      assert.match(new URL(url).searchParams.get('filter'), /exercise.interval.civil_start_time/);
+      return {dataPoints: [{exercise: {
+        exerciseType: 'HIKING',
+        interval: {startTime: '2026-10-25T12:40:00Z', endTime: '2026-10-25T15:00:00Z'},
+        activeDuration: '8000s',
+        metricsSummary: {distanceMillimeters: 3500000},
+        exerciseEvents: [{gps: [10, 20]}],
+      }}]};
+    }
+    if (path.endsWith('/sleep/dataPoints:reconcile')) {
+      assert.match(new URL(url).searchParams.get('filter'), /sleep.interval.civil_end_time/);
+      return {dataPoints: [{sleep: {summary: {minutesAsleep: '420', stagesSummary: [
+        {type: 'LIGHT', minutes: '230'}, {type: 'DEEP', minutes: '90'}, {type: 'REM', minutes: '100'},
+      ]}, stages: [{startTime: '2026-10-25T00:05:00Z'}]}}]};
+    }
+    if (path.endsWith('/electrocardiogram/dataPoints')) {
+      assert.doesNotMatch(new URL(url).searchParams.get('filter'), / AND /);
+      return {dataPoints: [{electrocardiogram: {
+        interval: {startTime: '2026-10-25T10:00:00Z'}, resultClassification: 'SINUS_RHYTHM', waveformSamples: [1234],
+      }}, {electrocardiogram: {interval: {startTime: '2026-10-27T10:00:00Z'}}}]};
+    }
+    return {};
+  };
+  const request = googleClient('test', async (url, options) =>
+    Response.json(payload(url, options.body && JSON.parse(options.body))), 0);
+  const snapshot = buildSnapshot(date, '2026-10-26T00:00:10.000Z',
+    await fetchDay({date, request, scopes: healthScopes}));
+  assert.deepEqual(snapshot.hourly.map(row => row.steps), [0, 12]);
+  assert.equal(snapshot.workouts[0].durationSec, 8400);
+  assert.equal(snapshot.workouts[0].activeDurationSec, 8000);
+  assert.equal(snapshot.sleep.sessions[0].stageMinutes.deep, 90);
+  assert.equal(snapshot.heart.ecg.length, 1);
+  assert.doesNotMatch(JSON.stringify(snapshot), /waveformSamples|exerciseEvents|"stages"|gps/);
+});
+
+test('retries preserve newer or more complete reports', () => {
+  const current = {fetchedAt: '2026-12-19T08:00:00.000Z', unavailable: ['speed']};
+  assert.equal(canReplace(current, {fetchedAt: '2026-12-19T08:10:00.000Z'}), true);
+  assert.equal(canReplace(current, {fetchedAt: '2026-12-19T08:10:00.000Z', unavailable: ['sleep']}), false);
+  assert.equal(canReplace(current, {fetchedAt: '2026-12-19T07:00:00.000Z'}), false);
+});
+
+test('unexpected API failures stop the write, and optional access gaps stay explicit', async () => {
+  const date = '2026-12-18';
+  const request = async url => {
+    if (url.includes('/steps/')) throw new Error('API failure');
+    return {};
+  };
+  await assert.rejects(fetchDay({date, request}), /API failure/);
+  const result = await fetchDay({date, request: async () => ({}), scopes: healthScopes.slice(0, 1)});
+  assert.ok(result.output.has('steps'));
+  assert.ok(result.unavailable.includes('sleep'));
+});

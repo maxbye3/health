@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2c3e50">
+  <title>Health</title>
+  <link rel="stylesheet" href="./health.css">
+</head>
+<body>
+  <header><div class="bar"><span>Health</span><button id="sign-out" type="button" hidden>Sign out</button></div></header>
+  <main>
+    <section class="panel" id="account">
+      <button id="sign-in" type="button" hidden>Sign in with Google</button>
+      <p role="status" id="account-status">Loading…</p>
+    </section>
+    <div id="dashboard" hidden>
+      <h1 id="report-date"></h1>
+      <div class="controls">
+        <div class="dates">
+          <button id="previous" type="button" aria-label="Previous day">‹</button>
+          <input id="date" type="date" aria-label="Report date">
+          <button id="next" type="button" aria-label="Next day">›</button>
+        </div>
+        <button id="generate" type="button" hidden>Generate now</button>
+      </div>
+      <p id="status" role="status"></p>
+      <div class="views" role="group" aria-label="Snapshot view" hidden>
+        <button id="daily" aria-controls="report" aria-pressed="true" type="button">Report</button>
+        <button id="hourly" aria-controls="hours" aria-pressed="false" type="button">Hourly</button>
+      </div>
+      <div id="report"></div>
+      <section class="panel" id="hours" aria-label="Hourly data" hidden>
+        <label>Hourly metrics
+          <select id="hourly-metric">
+            <option value="overview">Overview</option>
+            <option value="activity">Activity</option>
+            <option value="energy">Energy</option>
+          </select>
+        </label>
+        <div id="hourly-table"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="health-consent" aria-labelledby="consent-title">
+    <form method="dialog">
+      <h2 id="consent-title">Google Health access</h2>
+      <p>Read activity, vitals, sleep, nutrition, mindfulness and heart alerts to generate your private daily report.</p>
+      <div><button value="cancel" autofocus>Cancel</button><button value="continue">Continue</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

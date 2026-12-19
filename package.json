@@ -1,0 +1,9 @@
+{
+  "name": "health-snapshot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "sync": "node scripts/sync.mjs", "test": "node --test" },
+  "dependencies": { "firebase-admin": "^13.6.0" }
+}
