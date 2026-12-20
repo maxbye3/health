@@ -33,13 +33,11 @@ jobs:
       - run: npm ci
       - uses: google-github-actions/auth@v3
         with:
-          project_id: ${{ vars.FIREBASE_PROJECT_ID }}
+          project_id: maxbye-b0852
           workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.FIREBASE_SERVICE_ACCOUNT }}
       - run: npm run sync
         env:
-          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          HEALTH_OWNER_EMAIL: ${{ secrets.HEALTH_OWNER_EMAIL }}
           GOOGLE_HEALTH_CLIENT_ID: ${{ vars.GOOGLE_HEALTH_CLIENT_ID }}
           GOOGLE_HEALTH_CLIENT_SECRET: ${{ secrets.GOOGLE_HEALTH_CLIENT_SECRET }}
           GOOGLE_HEALTH_REFRESH_TOKEN: ${{ secrets.GOOGLE_HEALTH_REFRESH_TOKEN }}

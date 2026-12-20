@@ -4,6 +4,7 @@ import {getFirestore} from 'firebase-admin/firestore';
 import {localDate, shiftDate, timeZone} from '../site/calendar.mjs';
 import {checkIdentity, fetchDay, googleClient} from '../site/google-health.mjs';
 import {buildSnapshot, canReplace} from '../site/snapshot.mjs';
+import {firebaseConfig, ownerEmail} from '../site/config.js';
 
 function setting(name) {
   const value = process.env[name]?.trim();
@@ -29,33 +30,23 @@ async function refreshGoogleToken() {
 }
 
 async function main() {
-  const projectId = setting('FIREBASE_PROJECT_ID');
-  const email = setting('HEALTH_OWNER_EMAIL').toLowerCase();
+  const {projectId} = firebaseConfig;
   const app = initializeApp({projectId, credential: applicationDefault()});
   const db = getFirestore(app);
-  const owner = await getAuth(app).getUserByEmail(email);
+  const owner = await getAuth(app).getUserByEmail(ownerEmail);
   if (!owner.emailVerified || owner.disabled || !owner.providerData.some(provider => provider.providerId === 'google.com')) {
     throw new Error('Sign into Firebase with the owner’s Google account first.');
   }
-  const ownerRef = db.doc(`healthOwners/${owner.uid}`);
-
-  if (process.argv[2] === '--init-owner') {
-    await ownerRef.set({enabled: true});
-    console.log('Enabled the signed-in owner.');
-    return;
-  }
-  if (!(await ownerRef.get()).data()?.enabled) throw new Error('Run the one-time owner initialization.');
-
   const date = process.env.HEALTH_REPORT_DATE || shiftDate(localDate(), -1);
   shiftDate(date, 0);
   if (date >= localDate()) throw new Error(`Choose a finished day in ${timeZone}.`);
   const fetchedAt = new Date().toISOString();
   const token = await refreshGoogleToken();
   const request = googleClient(token.access_token);
-  await checkIdentity(request, email);
+  await checkIdentity(request, ownerEmail);
   const result = await fetchDay({request, date, scopes: token.scope?.split(/\s+/)});
   const snapshot = buildSnapshot(date, fetchedAt, result);
-  const ref = db.doc(`users/${owner.uid}/healthDays/${date}`);
+  const ref = db.doc(`privateHealth/${owner.uid}/healthDays/${date}`);
   const saved = await db.runTransaction(async transaction => {
     const current = await transaction.get(ref);
     if (!canReplace(current.data(), snapshot)) return false;

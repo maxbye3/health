@@ -1,4 +1,4 @@
-import {firebaseConfig, googleHealthClientId} from './config.js';
+import {firebaseConfig, googleHealthClientId, ownerEmail} from './config.js';
 import {localDate, shiftDate} from './calendar.mjs';
 import {checkIdentity, fetchDay, googleClient, healthScopes} from './google-health.mjs';
 import {buildSnapshot, canReplace} from './snapshot.mjs';
@@ -7,11 +7,7 @@ import {dayLabel, renderHours, renderReport} from './report.js';
 const byId = id => document.getElementById(id);
 const accountStatus = byId('account-status');
 
-if (!firebaseConfig) {
-  accountStatus.textContent = 'Firebase setup pending.';
-} else {
-  start().catch(() => { accountStatus.textContent = 'Could not connect to Firebase.'; });
-}
+start().catch(() => { accountStatus.textContent = 'Could not connect to Firebase.'; });
 
 async function start() {
   const sdk = 'https://www.gstatic.com/firebasejs/11.10.0';
@@ -38,7 +34,6 @@ async function start() {
   let reportDate;
   let snapshot;
   let selectionId = 0;
-  let authenticationId = 0;
   let busy = false;
   let selectedView = 'daily';
 
@@ -61,7 +56,7 @@ async function start() {
     generate.disabled = busy;
   }
 
-  const refFor = (uid, date) => doc(db, 'users', uid, 'healthDays', date);
+  const refFor = (uid, date) => doc(db, 'privateHealth', uid, 'healthDays', date);
 
   async function read(date) {
     if (!owner) return;
@@ -85,17 +80,20 @@ async function start() {
       if (selection !== selectionId) return;
       snapshot = result.data();
       status.textContent = snapshot?.unavailable?.length ? 'Some metrics are unavailable.'
-        : snapshot ? '' : 'No saved report.';
+        : snapshot ? '' : googleSdk ? 'No saved report.' : 'Google Health setup pending.';
       draw();
-    } catch {
-      if (selection === selectionId) status.textContent = 'Could not load this report.';
+    } catch (error) {
+      if (selection === selectionId) status.textContent = error.code === 'permission-denied'
+        ? 'Health storage setup pending.' : 'Could not load this report.';
     }
   }
 
   byId('sign-in').addEventListener('click', async () => {
     byId('sign-in').disabled = true;
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({prompt: 'select_account', login_hint: ownerEmail});
+      await signInWithPopup(auth, provider);
     } catch {
       accountStatus.textContent = 'Could not sign in.';
     } finally {
@@ -109,8 +107,7 @@ async function start() {
       if (owner) status.textContent = 'Could not sign out.';
     }
   });
-  onAuthStateChanged(auth, async user => {
-    const authentication = ++authenticationId;
+  onAuthStateChanged(auth, user => {
     ++selectionId;
     owner = snapshot = undefined;
     busy = false;
@@ -119,22 +116,16 @@ async function start() {
     byId('sign-out').hidden = !user;
     byId('sign-in').hidden = !!user;
     draw();
-    accountStatus.textContent = user ? 'Checking access…' : '';
+    accountStatus.textContent = '';
     if (!user) return;
-    try {
-      const access = await getDocFromServer(doc(db, 'healthOwners', user.uid));
-      if (authentication !== authenticationId) return;
-      if (!access.data()?.enabled || !user.email) {
-        accountStatus.textContent = 'Report access pending.';
-        return;
-      }
-      owner = user;
-      byId('account').hidden = true;
-      dashboard.hidden = false;
-      await read(shiftDate(localDate(), -1));
-    } catch {
-      if (authentication === authenticationId) accountStatus.textContent = 'Could not verify report access.';
+    if (!user.emailVerified || user.email?.toLowerCase() !== ownerEmail) {
+      accountStatus.textContent = 'Owner account required.';
+      return;
     }
+    owner = user;
+    byId('account').hidden = true;
+    dashboard.hidden = false;
+    void read(shiftDate(localDate(), -1));
   });
 
   byId('previous').addEventListener('click', () => read(shiftDate(reportDate, -1)));

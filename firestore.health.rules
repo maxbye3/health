@@ -1,0 +1,19 @@
+// Add inside the existing shared ruleset's match /databases/{database}/documents.
+match /privateHealth/{uid}/healthDays/{date} {
+  function isHealthOwner() {
+    return request.auth != null
+      && request.auth.uid == uid
+      && request.auth.token.email_verified == true
+      && request.auth.token.email == 'maxbye@gmail.com'
+      && request.auth.token.firebase.sign_in_provider == 'google.com';
+  }
+  allow get: if isHealthOwner();
+  allow create, update: if isHealthOwner()
+    && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+    && request.resource.data.date == date
+    && request.resource.data.schemaVersion == 1
+    && request.resource.data.timeZone == 'Europe/London'
+    && request.resource.data.fetchedAt is string
+    && request.resource.data.get('hourly', []) is list
+    && request.resource.data.get('hourly', []).size() <= 25;
+}

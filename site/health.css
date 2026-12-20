@@ -3,6 +3,9 @@
 body{margin:0;background:#f4f7f8;color:#34495e;font:16px Arial,"Helvetica Neue",sans-serif}
 header{background:#2c3e50;color:white;padding:20px 24px}
 .bar{max-width:640px;margin:auto;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:22px;font-weight:800}
+.app-links{display:flex;flex-wrap:wrap;gap:6px 18px;max-width:640px;margin:4px auto 0}
+.app-links a{color:#fff;text-decoration:none;font-size:14px;min-height:36px;display:inline-flex;align-items:center}
+.app-links a:hover{text-decoration:underline}
 header button{background:#43586c;color:white}
 main{max-width:676px;margin:40px auto;padding:0 18px}
 h1{font-size:44px;letter-spacing:-2px;margin:0 0 14px}
