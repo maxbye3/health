@@ -14,6 +14,7 @@ match /privateHealth/{uid}/healthDays/{date} {
     && request.resource.data.schemaVersion == 1
     && request.resource.data.timeZone == 'Europe/London'
     && request.resource.data.fetchedAt is string
+    && !request.resource.data.keys().hasAny(['workouts'])
     && request.resource.data.get('hourly', []) is list
     && request.resource.data.get('hourly', []).size() <= 25;
 }

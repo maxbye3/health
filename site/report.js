@@ -61,6 +61,32 @@ function panel(name, entries, more = []) {
   return section;
 }
 
+export function renderWorkouts(container, workouts = []) {
+  container.replaceChildren(...workouts.map(workout => {
+    const detail = item('details');
+    const summary = item('summary');
+    const start = item('time', time(workout.startAt));
+    if (workout.startAt) start.dateTime = workout.startAt;
+    summary.append(start, item('span', title(workout.type) ?? 'Workout'));
+    detail.append(summary, dataRows([
+      ...values(workout, [
+        ['durationSec', 'Duration', duration], ['distanceKm', 'Distance', suffix('km')],
+        ['elevationGainM', 'Elevation gain', suffix('m')],
+        ['averageBpm', 'Average heart rate', suffix('bpm')], ['caloriesKcal', 'Calories', suffix('kcal')],
+        ['activeDurationSec', 'Active duration', duration], ['steps', 'Steps'], ['activeZoneMinutes', 'Active Zone Minutes'],
+        ['averageSpeedKmh', 'Average speed', suffix('km/h')],
+        ['averagePaceSecKm', 'Average pace', value => value == null ? undefined : `${duration(value)}/km`],
+        ['swimLengths', 'Swim lengths'], ['runVo2MaxMlKgMin', 'VO₂ max', suffix('mL/kg/min')],
+        ['cadenceSpm', 'Cadence', suffix('steps/min')], ['strideLengthMm', 'Stride length', suffix('mm')],
+        ['verticalOscillationMm', 'Vertical oscillation', suffix('mm')], ['verticalRatioPct', 'Vertical ratio', suffix('%')],
+        ['groundContactMs', 'Ground contact', suffix('ms')],
+      ]),
+      ...pairs(workout.heartRateZoneMinutes, minutes),
+    ]));
+    return detail;
+  }));
+}
+
 export function renderReport(container, data) {
   const {activity, heart, overnight, body, nutrition} = data;
   const panels = [
@@ -104,22 +130,6 @@ export function renderReport(container, data) {
       ...values(overnight, [['deepHrvRmssdMs', 'Deep sleep HRV', suffix('ms')]]),
       ...pairs(overnight?.stageRespiratoryRateBrpm, suffix('breaths/min')),
     ]),
-    ...(data.workouts ?? []).map(workout => panel(title(workout.type) ?? 'Workout', values(workout, [
-      ['durationSec', 'Duration', duration], ['startAt', 'Start', time],
-      ['distanceKm', 'Distance', suffix('km')], ['elevationGainM', 'Elevation gain', suffix('m')],
-      ['averageBpm', 'Average heart rate', suffix('bpm')], ['caloriesKcal', 'Calories', suffix('kcal')],
-    ]), [
-      ...values(workout, [
-        ['activeDurationSec', 'Active duration', duration], ['steps', 'Steps'], ['activeZoneMinutes', 'Active Zone Minutes'],
-        ['averageSpeedKmh', 'Average speed', suffix('km/h')],
-        ['averagePaceSecKm', 'Average pace', value => value == null ? undefined : `${duration(value)}/km`],
-        ['swimLengths', 'Swim lengths'], ['runVo2MaxMlKgMin', 'VO₂ max', suffix('mL/kg/min')],
-        ['cadenceSpm', 'Cadence', suffix('steps/min')], ['strideLengthMm', 'Stride length', suffix('mm')],
-        ['verticalOscillationMm', 'Vertical oscillation', suffix('mm')], ['verticalRatioPct', 'Vertical ratio', suffix('%')],
-        ['groundContactMs', 'Ground contact', suffix('ms')],
-      ]),
-      ...pairs(workout.heartRateZoneMinutes, minutes),
-    ])),
     panel('Body', values(body, [
       ['weightKg', 'Weight', suffix('kg')], ['bodyFatPct', 'Body fat', suffix('%')], ['heightCm', 'Height', suffix('cm')],
       ['bloodGlucoseMgDl', 'Average blood glucose', suffix('mg/dL')],

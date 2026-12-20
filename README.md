@@ -28,6 +28,6 @@ Run **Health snapshot** once through Actions. The optional date input can regene
 
 ## Data and verification
 
-Reports use `privateHealth/{uid}/healthDays/{YYYY-MM-DD}`. One transaction upserts the document. Older or less complete runs leave existing data in place. Hourly records have UTC keys to distinguish repeated local hours. Sleep belongs to its wake day and workouts retain their recorded interval and active duration. Snapshots keep daily metrics, hourly summaries and compact session records. Raw samples, locations, ECG waveforms and food records stay out of Firestore. Google scopes and devices determine which metrics are available.
+Reports use `privateHealth/{uid}/healthDays/{YYYY-MM-DD}`. One transaction upserts the document. Older or less complete runs leave existing data in place. Hourly records have UTC keys to distinguish repeated local hours. Sleep belongs to its wake day. Snapshots keep daily metrics, hourly summaries and compact session records for sleep and mindfulness. Individual workouts load directly from Google Health for display. Older reports can still display previously saved workouts until a successful report replacement removes them. Raw samples, locations, ECG waveforms and food records stay out of Firestore. Google scopes and devices determine which metrics are available.
 
 Serve the frontend locally with `python3 -m http.server --directory site`. Run `npm test` to check normalization, DST, safe replacement and simulated API responses.

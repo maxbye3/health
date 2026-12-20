@@ -37,6 +37,12 @@
         <button id="hourly" aria-controls="hours" aria-pressed="false" type="button">Hourly</button>
       </div>
       <div id="report"></div>
+      <section class="panel" id="activities" aria-labelledby="activities-title" hidden>
+        <h2 id="activities-title">Activities</h2>
+        <button id="load-activities" type="button">Load activities</button>
+        <p id="activities-status" role="status"></p>
+        <div id="activity-list"></div>
+      </section>
       <section class="panel" id="hours" aria-label="Hourly data" hidden>
         <label>Hourly metrics
           <select id="hourly-metric">

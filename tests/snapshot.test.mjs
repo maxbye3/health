@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {dayRange, localDate, shiftDate} from '../site/calendar.mjs';
-import {fetchDay, googleClient, healthErrorMessage, HealthError, healthScopes} from '../site/google-health.mjs';
-import {buildSnapshot, canReplace} from '../site/snapshot.mjs';
+import {fetchDay, fetchExercises, googleClient, healthErrorMessage, HealthError, healthScopes} from '../site/google-health.mjs';
+import {buildSnapshot, buildWorkouts, canReplace} from '../site/snapshot.mjs';
 
 test('London midnight spans spring and autumn clock changes', () => {
   for (const [date, hours] of [['2026-03-29', 23], ['2026-10-25', 25], ['2026-12-18', 24]]) {
@@ -14,7 +14,7 @@ test('London midnight spans spring and autumn clock changes', () => {
   assert.throws(() => shiftDate('2026-02-31', 1));
 });
 
-test('Google response pagination preserves measured zero, DST hours and session duration', async () => {
+test('Google response pagination preserves measured zero and DST hours', async () => {
   const date = '2026-10-25';
   const payload = (url, body) => {
     const path = new URL(url).pathname;
@@ -37,16 +37,7 @@ test('Google response pagination preserves measured zero, DST hours and session 
         {startTime: '2026-10-25T02:00:00Z'},
       ]};
     }
-    if (path.endsWith('/exercise/dataPoints:reconcile')) {
-      assert.match(new URL(url).searchParams.get('filter'), /exercise.interval.civil_start_time/);
-      return {dataPoints: [{exercise: {
-        exerciseType: 'HIKING',
-        interval: {startTime: '2026-10-25T12:40:00Z', endTime: '2026-10-25T15:00:00Z'},
-        activeDuration: '8000s',
-        metricsSummary: {distanceMillimeters: 3500000},
-        exerciseEvents: [{gps: [10, 20]}],
-      }}]};
-    }
+    assert.doesNotMatch(path, /\/exercise\//);
     if (path.endsWith('/sleep/dataPoints:reconcile')) {
       assert.match(new URL(url).searchParams.get('filter'), /sleep.interval.civil_end_time/);
       return {dataPoints: [{sleep: {summary: {minutesAsleep: '420', stagesSummary: [
@@ -66,12 +57,33 @@ test('Google response pagination preserves measured zero, DST hours and session 
   const snapshot = buildSnapshot(date, '2026-10-26T00:00:10.000Z',
     await fetchDay({date, request, scopes: healthScopes}));
   assert.deepEqual(snapshot.hourly.map(row => row.steps), [0, 12]);
-  assert.equal(snapshot.workouts[0].durationSec, 8400);
-  assert.equal(snapshot.workouts[0].activeDurationSec, 8000);
   assert.equal(snapshot.sleep.sessions[0].stageMinutes.deep, 90);
   assert.equal(snapshot.heart.ecg.length, 1);
   assert.deepEqual(snapshot.activity.activityLevelMinutes, {moderately_active: 10});
   assert.doesNotMatch(JSON.stringify(snapshot), /waveformSamples|exerciseEvents|"stages"|gps/);
+});
+
+test('workouts fetched for display keep their details and stay out of snapshots', async () => {
+  const date = '2026-10-25';
+  const interval = {startTime: '2026-10-25T12:40:00Z', endTime: '2026-10-25T15:00:00Z'};
+  const exercises = await fetchExercises(async url => {
+    const {pathname, searchParams} = new URL(url);
+    assert.match(pathname, /\/exercise\/dataPoints:reconcile$/);
+    assert.equal(searchParams.get('filter'),
+      'exercise.interval.civil_start_time >= "2026-10-25" AND exercise.interval.civil_start_time < "2026-10-26"');
+    return {dataPoints: [{exercise: {
+      exerciseType: 'HIKING', interval, activeDuration: '8000s',
+      metricsSummary: {distanceMillimeters: 3500000}, exerciseEvents: [{gps: [10, 20]}],
+    }}]};
+  }, date);
+  assert.deepEqual(buildWorkouts(exercises), [{
+    type: 'HIKING', startAt: interval.startTime, endAt: interval.endTime,
+    durationSec: 8400, activeDurationSec: 8000, distanceKm: 3.5,
+  }]);
+  const snapshot = buildSnapshot(date, '2026-10-26T00:00:10.000Z', {
+    output: new Map([['exercise', {records: exercises}]]), unavailable: [],
+  });
+  assert.equal(Object.hasOwn(snapshot, 'workouts'), false);
 });
 
 test('retries preserve newer or more complete reports', () => {

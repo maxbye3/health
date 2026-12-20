@@ -134,6 +134,10 @@ function workout(record) {
   };
 }
 
+export function buildWorkouts(records) {
+  return records.map(record => compact(workout(record))).filter(Boolean);
+}
+
 export function buildSnapshot(date, fetchedAt, {output, unavailable}) {
   const rollup = type => output.get(type)?.daily;
   const records = type => output.get(type)?.records ?? [];
@@ -198,7 +202,6 @@ export function buildSnapshot(date, fetchedAt, {output, unavailable}) {
       skinTempDeltaC: skin?.nightlyTemperatureCelsius != null && skin.baselineTemperatureCelsius != null
         ? scale(skin.nightlyTemperatureCelsius - skin.baselineTemperatureCelsius, 1) : undefined,
     },
-    workouts: records('exercise').map(workout),
     body: {
       weightKg: scale(rollup('weight')?.weightGramsAvg, 0.001),
       bodyFatPct: rollup('body-fat')?.bodyFatPercentageAvg,

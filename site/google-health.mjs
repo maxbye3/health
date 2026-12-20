@@ -4,6 +4,7 @@ const root = 'https://health.googleapis.com';
 const scopePrefix = 'https://www.googleapis.com/auth/googlehealth.';
 const scope = name => `${scopePrefix}${name}.readonly`;
 const activity = scope('activity_and_fitness');
+export {activity as activityScope};
 const metrics = scope('health_metrics_and_measurements');
 const sleep = scope('sleep');
 const nutrition = scope('nutrition');
@@ -116,7 +117,6 @@ const records = [
   ['daily-heart-rate-zones', metrics, 'date'],
   ['height', metrics, 'sample_time.civil_time'],
   ['sleep', sleep, 'interval.civil_end_time'],
-  ['exercise', activity, 'interval.civil_start_time'],
   ['respiratory-rate-sleep-summary', metrics, 'sample_time.civil_time'],
   ['electrocardiogram', ecg, 'interval.start_time', 'v4', 'list'],
   ['irregular-rhythm-notification', irn, 'interval.civil_start_time', 'v4', 'list'],
@@ -222,4 +222,9 @@ export async function fetchDay({request, date, scopes = healthScopes}) {
     throw rejected[0] ?? new HealthError('Grant Google Health access.', 0, 'NO_HEALTH_SCOPES');
   }
   return {output, unavailable: unavailable.sort()};
+}
+
+export async function fetchExercises(request, date) {
+  const result = await fetchRecords(request, date, dayRange(date), 'exercise', 'interval.civil_start_time');
+  return result.records;
 }
