@@ -22,7 +22,6 @@ Set up [Workload Identity Federation for GitHub Actions](https://cloud.google.co
 | --- | --- |
 | `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` | `GOOGLE_HEALTH_CLIENT_SECRET` |
 | `FIREBASE_SERVICE_ACCOUNT` | `GOOGLE_HEALTH_REFRESH_TOKEN` |
-| `GOOGLE_HEALTH_CLIENT_ID` | |
 | `HEALTH_SYNC_ENABLED=true` | |
 
 Run **Health snapshot** once through Actions. The optional date input can regenerate a completed day. Set `HEALTH_SYNC_ENABLED` to `true` after a successful run. GitHub can delay the scheduled start under load, especially on the hour, and disables scheduled workflows on inactive public repositories after 60 days. [GitHub schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)

@@ -8,5 +8,4 @@ export const firebaseConfig = {
   appId: '1:57012876259:web:c028eede6f0ddaa015a6d6',
 };
 export const ownerEmail = 'maxbye@gmail.com';
-// Set when the Google Health API client is registered.
-export const googleHealthClientId = '';
+export const googleHealthClientId = '57012876259-b2ach1o0hf80a3mnuqpfijfuvvrmvs5e.apps.googleusercontent.com';

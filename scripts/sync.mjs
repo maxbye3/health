@@ -4,7 +4,7 @@ import {getFirestore} from 'firebase-admin/firestore';
 import {localDate, shiftDate, timeZone} from '../site/calendar.mjs';
 import {checkIdentity, fetchDay, googleClient} from '../site/google-health.mjs';
 import {buildSnapshot, canReplace} from '../site/snapshot.mjs';
-import {firebaseConfig, ownerEmail} from '../site/config.js';
+import {firebaseConfig, googleHealthClientId, ownerEmail} from '../site/config.js';
 
 function setting(name) {
   const value = process.env[name]?.trim();
@@ -16,7 +16,7 @@ async function refreshGoogleToken() {
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     body: new URLSearchParams({
-      client_id: setting('GOOGLE_HEALTH_CLIENT_ID'),
+      client_id: googleHealthClientId,
       client_secret: setting('GOOGLE_HEALTH_CLIENT_SECRET'),
       refresh_token: setting('GOOGLE_HEALTH_REFRESH_TOKEN'),
       grant_type: 'refresh_token',
