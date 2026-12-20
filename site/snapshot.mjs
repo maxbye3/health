@@ -75,6 +75,18 @@ function hourRows(output, date) {
     .map(([time, values]) => ({startAt: new Date(time).toISOString(), ...values}));
 }
 
+function activityLevelMinutes(records, date) {
+  const range = dayRange(date);
+  const totals = new Map();
+  for (const record of records) {
+    const label = distinct(record.activityLevelType);
+    const start = Math.max(Date.parse(range.startTime), Date.parse(record.interval?.startTime));
+    const end = Math.min(Date.parse(range.endTime), Date.parse(record.interval?.endTime));
+    if (label && end > start) totals.set(label, (totals.get(label) ?? 0) + end - start);
+  }
+  return Object.fromEntries([...totals].map(([label, elapsed]) => [label, scale(elapsed, 1 / 60000)]));
+}
+
 function sleepSummary(record) {
   const startAt = record.interval?.startTime;
   const endAt = record.interval?.endTime;
@@ -146,8 +158,7 @@ export function buildSnapshot(date, fetchedAt, {output, unavailable}) {
       activeZoneMinutes: zoneMinutes(rollup('active-zone-minutes')),
       activeMinutes: activeMinutes(rollup('active-minutes')),
       sedentaryMinutes: minutes(rollup('sedentary-period')?.durationSum),
-      activityLevelMinutes: entries(rollup('activity-level')?.activityLevelRollupsByActivityLevelType,
-        'activityLevelType', level => minutes(level.totalDuration)),
+      activityLevelMinutes: activityLevelMinutes(records('activity-level'), date),
       heartRateZoneMinutes: entries(rollup('time-in-heart-rate-zone')?.timeInHeartRateZones,
         'heartRateZone', zone => minutes(zone.duration)),
       heartRateZoneCaloriesKcal: entries(rollup('calories-in-heart-rate-zone')?.caloriesInHeartRateZones,

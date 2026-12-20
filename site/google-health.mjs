@@ -21,11 +21,24 @@ export class HealthError extends Error {
   }
 }
 
+export function healthErrorMessage(error) {
+  if (!(error instanceof HealthError)) return 'Could not generate the report.';
+  if (error.reason === 'ACCOUNT_NOT_LINKED') return 'Link your Fitbit account in Google Health.';
+  if (error.reason === 'SERVICE_DISABLED') return 'Google Health API is disabled for this client.';
+  if (error.reason === 'ACCOUNT_MISMATCH') return error.message;
+  if (error.reason === 'NO_HEALTH_SCOPES') return 'Approve Google Health access when prompted.';
+  if (!error.status) return error.message;
+  return `${error.message} (${error.status}).`;
+}
+
 const sleepFor = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
 export function googleClient(token, fetchRequest = fetch, intervalMs = 220) {
   let nextRequest = 0;
   return async function request(url, body) {
+    const path = new URL(url).pathname;
+    const metric = path.match(/\/dataTypes\/([a-z0-9-]+)\//)?.[1];
+    const target = metric ? `Google Health · ${metric.replaceAll('-', ' ')}` : 'Google Health';
     for (let attempt = 0; attempt < 3; attempt++) {
       const start = Math.max(Date.now(), nextRequest);
       nextRequest = start + intervalMs;
@@ -38,8 +51,8 @@ export function googleClient(token, fetchRequest = fetch, intervalMs = 220) {
           ...(body && {method: 'POST', body: JSON.stringify(body)}),
           signal: AbortSignal.timeout(15000),
         });
-      } catch (error) {
-        if (attempt === 2) throw new HealthError('Google Health did not respond.', 0);
+      } catch {
+        if (attempt === 2) throw new HealthError(`${target} did not respond.`, 0);
         await sleepFor(400 * (attempt + 1));
         continue;
       }
@@ -52,7 +65,7 @@ export function googleClient(token, fetchRequest = fetch, intervalMs = 220) {
         continue;
       }
       const reason = payload?.error?.details?.find(detail => detail.reason)?.reason;
-      throw new HealthError('Google Health request failed.', response.status, reason);
+      throw new HealthError(`${target} rejected the request`, response.status, reason);
     }
   };
 }
@@ -60,7 +73,7 @@ export function googleClient(token, fetchRequest = fetch, intervalMs = 220) {
 export async function checkIdentity(request, ownerEmail) {
   const profile = await request('https://openidconnect.googleapis.com/v1/userinfo');
   if (!profile.email_verified || profile.email?.toLowerCase() !== ownerEmail.toLowerCase()) {
-    throw new Error('Google Health account does not match the report owner.');
+    throw new HealthError('Google Health account does not match the report owner.', 0, 'ACCOUNT_MISMATCH');
   }
   await request(`${root}/v4/users/me/identity`);
 }
@@ -75,7 +88,6 @@ const rollups = [
   ['active-zone-minutes', activity, true],
   ['heart-rate', metrics, true],
   ['sedentary-period', activity],
-  ['activity-level', activity],
   ['time-in-heart-rate-zone', activity],
   ['calories-in-heart-rate-zone', activity],
   ['altitude', activity],
@@ -94,6 +106,7 @@ const rollups = [
 ];
 
 const records = [
+  ['activity-level', activity, 'interval.start_time'],
   ['daily-vo2-max', activity, 'date'],
   ['daily-heart-rate-variability', metrics, 'date'],
   ['daily-resting-heart-rate', metrics, 'date'],
@@ -178,6 +191,7 @@ export async function fetchDay({request, date, scopes = healthScopes}) {
   ];
   const unavailable = [];
   const output = new Map();
+  const rejected = [];
   const pending = tasks.values();
   let failure;
   async function worker() {
@@ -190,9 +204,12 @@ export async function fetchDay({request, date, scopes = healthScopes}) {
       try {
         output.set(task.type, await task.run());
       } catch (error) {
-        if (error.reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' ||
-            (task.version === 'v4beta' && [403, 404].includes(error.status))) {
+        if (error instanceof HealthError && error.reason !== 'ACCOUNT_NOT_LINKED' &&
+            error.reason !== 'SERVICE_DISABLED' &&
+            (error.reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' || [400, 404].includes(error.status) ||
+             (task.version === 'v4beta' && error.status === 403))) {
           unavailable.push(task.type);
+          rejected.push(error);
         } else {
           failure ??= error;
         }
@@ -201,6 +218,8 @@ export async function fetchDay({request, date, scopes = healthScopes}) {
   }
   await Promise.all(Array.from({length: 5}, worker));
   if (failure) throw failure;
-  if (!output.size) throw new Error('Grant Google Health access.');
+  if (!output.size) {
+    throw rejected[0] ?? new HealthError('Grant Google Health access.', 0, 'NO_HEALTH_SCOPES');
+  }
   return {output, unavailable: unavailable.sort()};
 }

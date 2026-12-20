@@ -1,6 +1,6 @@
 import {firebaseConfig, googleHealthClientId, ownerEmail} from './config.js';
 import {localDate, shiftDate} from './calendar.mjs';
-import {checkIdentity, fetchDay, googleClient, healthScopes} from './google-health.mjs';
+import {checkIdentity, fetchDay, googleClient, healthErrorMessage, HealthError, healthScopes} from './google-health.mjs';
 import {buildSnapshot, canReplace} from './snapshot.mjs';
 import {dayLabel, renderHours, renderReport} from './report.js';
 
@@ -147,7 +147,8 @@ async function start() {
     const selection = ++selectionId;
     busy = true;
     controls();
-    status.textContent = 'Generating…';
+    status.textContent = 'Connecting to Google Health…';
+    let saving = false;
     try {
       const token = await requestHealthAccess(googleSdk, user.email);
       if (!token || selection !== selectionId) {
@@ -157,10 +158,13 @@ async function start() {
       const fetchedAt = new Date().toISOString();
       const request = googleClient(token.access_token);
       await checkIdentity(request, user.email);
+      if (selection !== selectionId) return;
+      status.textContent = 'Generating…';
       const result = await fetchDay({request, date, scopes: token.scope?.split(/\s+/)});
       if (selection !== selectionId) return;
       const next = buildSnapshot(date, fetchedAt, result);
       const ref = refFor(user.uid, date);
+      saving = true;
       const saved = await runTransaction(db, async transaction => {
         if (selection !== selectionId) return null;
         const current = (await transaction.get(ref)).data();
@@ -176,8 +180,8 @@ async function start() {
       draw();
     } catch (error) {
       if (selection === selectionId) {
-        status.textContent = error.message === 'Google Health account does not match the report owner.'
-          ? error.message : 'Could not generate the report.';
+        status.textContent = error.code === 'permission-denied' ? 'Firebase denied access to save this report.'
+          : saving ? 'Could not save the report to Firebase.' : healthErrorMessage(error);
       }
     } finally {
       if (selection === selectionId) {
@@ -194,8 +198,8 @@ function loadGoogleIdentity() {
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.onload = () => window.google?.accounts?.oauth2
-      ? resolve(window.google.accounts.oauth2) : reject(new Error('Google sign-in unavailable.'));
-    script.onerror = () => reject(new Error('Google sign-in unavailable.'));
+      ? resolve(window.google.accounts.oauth2) : reject(new HealthError('Google sign-in unavailable.', 0));
+    script.onerror = () => reject(new HealthError('Google sign-in unavailable.', 0));
     document.head.append(script);
   });
 }
@@ -206,8 +210,17 @@ function requestGoogleToken(oauth, email) {
       client_id: googleHealthClientId,
       scope: ['openid', 'email', ...healthScopes].join(' '),
       hint: email,
-      callback: result => result.access_token ? resolve(result) : reject(new Error('Google Health authorization failed.')),
-      error_callback: () => reject(new Error('Google Health authorization closed.')),
+      callback: result => {
+        if (result.access_token) {
+          resolve(result);
+          return;
+        }
+        const message = result.error === 'access_denied' ? 'Google Health access was declined.'
+          : 'Google declined authorization.';
+        reject(new HealthError(message, 0));
+      },
+      error_callback: error => reject(new HealthError(error.type === 'popup_failed_to_open'
+        ? 'Google sign-in could not open.' : 'Google Health authorization closed.', 0)),
     });
     client.requestAccessToken({prompt: ''});
   });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {dayRange, localDate, shiftDate} from '../site/calendar.mjs';
-import {fetchDay, googleClient, healthScopes} from '../site/google-health.mjs';
+import {fetchDay, googleClient, healthErrorMessage, HealthError, healthScopes} from '../site/google-health.mjs';
 import {buildSnapshot, canReplace} from '../site/snapshot.mjs';
 
 test('London midnight spans spring and autumn clock changes', () => {
@@ -18,6 +18,14 @@ test('Google response pagination preserves measured zero, DST hours and session 
   const date = '2026-10-25';
   const payload = (url, body) => {
     const path = new URL(url).pathname;
+    if (path.includes('/activity-level/')) {
+      assert.ok(path.endsWith(':reconcile'));
+      assert.match(new URL(url).searchParams.get('filter'), /activity_level.interval.start_time/);
+      return {dataPoints: [{activityLevel: {
+        activityLevelType: 'MODERATELY_ACTIVE',
+        interval: {startTime: '2026-10-25T23:50:00Z', endTime: '2026-10-26T00:10:00Z'},
+      }}]};
+    }
     if (path.endsWith('/steps/dataPoints:rollUp')) {
       assert.equal(body.windowSize, '3600s');
       assert.equal(body.range.startTime, '2026-10-24T23:00:00.000Z');
@@ -62,6 +70,7 @@ test('Google response pagination preserves measured zero, DST hours and session 
   assert.equal(snapshot.workouts[0].activeDurationSec, 8000);
   assert.equal(snapshot.sleep.sessions[0].stageMinutes.deep, 90);
   assert.equal(snapshot.heart.ecg.length, 1);
+  assert.deepEqual(snapshot.activity.activityLevelMinutes, {moderately_active: 10});
   assert.doesNotMatch(JSON.stringify(snapshot), /waveformSamples|exerciseEvents|"stages"|gps/);
 });
 
@@ -82,4 +91,23 @@ test('unexpected API failures stop the write, and optional access gaps stay expl
   const result = await fetchDay({date, request: async () => ({}), scopes: healthScopes.slice(0, 1)});
   assert.ok(result.output.has('steps'));
   assert.ok(result.unavailable.includes('sleep'));
+});
+
+test('a rejected metric leaves the rest usable and systemic API failures remain visible', async () => {
+  const date = '2026-12-19';
+  const request = googleClient('test', async url => {
+    if (url.includes('/irregular-rhythm-notification/')) {
+      return Response.json({error: {message: 'Do not expose upstream content.'}}, {status: 400});
+    }
+    return Response.json({});
+  }, 0);
+  const result = await fetchDay({date, request});
+  assert.ok(result.output.has('steps'));
+  assert.deepEqual(result.unavailable, ['irregular-rhythm-notification']);
+
+  const disabled = async () => { throw new HealthError('Rejected', 403, 'SERVICE_DISABLED'); };
+  await assert.rejects(fetchDay({date, request: disabled}),
+    error => healthErrorMessage(error) === 'Google Health API is disabled for this client.');
+  await assert.rejects(fetchDay({date, request, scopes: ['openid', 'email']}),
+    error => healthErrorMessage(error) === 'Approve Google Health access when prompted.');
 });
