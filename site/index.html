@@ -8,12 +8,12 @@
   <link rel="stylesheet" href="./health.css">
 </head>
 <body>
-  <header>
-    <div class="bar"><span>Health</span><button id="sign-out" type="button" hidden>Sign out</button></div>
+  <header class="site-header">
+    <div class="bar"><span class="brand"><span class="brand-mark" aria-hidden="true">♥</span>Health</span><button id="sign-out" type="button" hidden>Sign out</button></div>
     <nav class="app-links" aria-label="Apps">
-      <a href="https://maxbye3.github.io/Todos/">Todos</a>
-      <a href="/cal/">Calendar</a>
-      <a href="/pomodoro/">Pomodoro</a>
+      <a href="https://maxbye3.github.io/Todos/" aria-label="Todos" title="Todos"><img src="./assets/checklist.svg" width="28" height="28" alt=""></a>
+      <a href="/cal/" aria-label="Calendar" title="Calendar"><img src="./assets/dumbbell.svg" width="28" height="28" alt=""></a>
+      <a href="/pomodoro/" aria-label="Pomodoro" title="Pomodoro"><img src="./assets/tomato.svg" width="28" height="28" alt=""></a>
     </nav>
   </header>
   <main>
@@ -22,37 +22,65 @@
       <p role="status" id="account-status">Loading…</p>
     </section>
     <div id="dashboard" hidden>
-      <h1 id="report-date"></h1>
-      <div class="controls">
-        <div class="dates">
-          <button id="previous" type="button" aria-label="Previous day">‹</button>
-          <input id="date" type="date" aria-label="Report date">
-          <button id="next" type="button" aria-label="Next day">›</button>
-        </div>
-        <button id="generate" type="button" hidden>Generate now</button>
-      </div>
-      <p id="status" role="status"></p>
-      <div class="views" role="group" aria-label="Snapshot view" hidden>
+      <div class="views" role="group" aria-label="Health view">
         <button id="daily" aria-controls="report" aria-pressed="true" type="button">Report</button>
         <button id="hourly" aria-controls="hours" aria-pressed="false" type="button">Hourly</button>
+        <button id="cardio" aria-controls="cardio-fitness" aria-pressed="false" type="button">Cardio Fitness</button>
       </div>
-      <div id="report"></div>
-      <section class="panel" id="activities" aria-labelledby="activities-title" hidden>
-        <h2 id="activities-title">Activities</h2>
-        <button id="load-activities" type="button">Load activities</button>
-        <p id="activities-status" role="status"></p>
-        <div id="activity-list"></div>
+      <section id="cardio-fitness" class="panel" aria-labelledby="cardio-title" hidden>
+        <h2 id="cardio-title">Cardio Fitness</h2>
+        <div class="cardio-range">
+          <label for="cardio-range">Time range</label>
+          <input id="cardio-range" type="range" min="7" max="365" value="90">
+          <output id="cardio-range-days" for="cardio-range">90 days</output>
+        </div>
+        <p id="cardio-status" role="status" hidden></p>
+        <div id="cardio-plots" role="group" aria-label="Daily Fitbit readings" tabindex="0" hidden>
+          <div class="cardio-metric">
+            <div><h3>Resting heart rate (bpm)</h3><span>7-day rolling average</span></div>
+            <p id="cardio-resting-latest" class="cardio-latest"></p>
+          </div>
+          <svg id="cardio-resting-plot" aria-hidden="true"></svg>
+          <div class="cardio-metric">
+            <h3>VO₂ max (mL/kg/min)</h3>
+            <p id="cardio-vo2-latest" class="cardio-latest"></p>
+          </div>
+          <div class="cardio-vo2">
+            <svg id="cardio-vo2-plot" aria-hidden="true"></svg>
+            <p id="cardio-vo2-empty" hidden></p>
+          </div>
+          <p id="cardio-reading" class="cardio-reading" aria-live="polite"></p>
+        </div>
       </section>
-      <section class="panel" id="hours" aria-label="Hourly data" hidden>
-        <label>Hourly metrics
-          <select id="hourly-metric">
-            <option value="overview">Overview</option>
-            <option value="activity">Activity</option>
-            <option value="energy">Energy</option>
-          </select>
-        </label>
-        <div id="hourly-table"></div>
-      </section>
+      <div id="day-view">
+        <h1 id="report-date"></h1>
+        <div class="controls">
+          <div class="dates">
+            <button id="previous" type="button" aria-label="Previous day">‹</button>
+            <input id="date" type="date" aria-label="Report date">
+            <button id="next" type="button" aria-label="Next day">›</button>
+          </div>
+          <button id="generate" type="button" hidden>Generate now</button>
+        </div>
+        <p id="status" role="status"></p>
+        <div id="report"></div>
+        <section class="panel" id="activities" aria-labelledby="activities-title" hidden>
+          <h2 id="activities-title">Activities</h2>
+          <button id="load-activities" type="button">Load activities</button>
+          <p id="activities-status" role="status"></p>
+          <div id="activity-list"></div>
+        </section>
+        <section class="panel" id="hours" aria-label="Hourly data" hidden>
+          <label>Hourly metrics
+            <select id="hourly-metric">
+              <option value="overview">Overview</option>
+              <option value="activity">Activity</option>
+              <option value="energy">Energy</option>
+            </select>
+          </label>
+          <div id="hourly-table"></div>
+        </section>
+      </div>
     </div>
   </main>
   <dialog id="health-consent" aria-labelledby="consent-title">

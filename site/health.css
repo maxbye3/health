@@ -1,11 +1,15 @@
+:root{--ink:#34495e;--muted:#667986;--line:#e0e7eb;--teal-dark:#0d6657}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#f4f7f8;color:#34495e;font:16px Arial,"Helvetica Neue",sans-serif}
-header{background:#2c3e50;color:white;padding:20px 24px}
-.bar{max-width:640px;margin:auto;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:22px;font-weight:800}
-.app-links{display:flex;flex-wrap:wrap;gap:6px 18px;max-width:640px;margin:4px auto 0}
-.app-links a{color:#fff;text-decoration:none;font-size:14px;min-height:36px;display:inline-flex;align-items:center}
-.app-links a:hover{text-decoration:underline}
+.site-header{background:#2c3e50;color:white;padding:25px 20px}
+.bar,.app-links{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
+.bar{justify-content:space-between}
+.brand{display:inline-flex;align-items:center;gap:12px;font-size:clamp(19px,3vw,25px);font-weight:800;letter-spacing:-.035em}
+.brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:7px;background:#1abc9c;color:#173f3a}
+.app-links{margin-top:16px}
+.app-links a{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:white}
+.app-links a:hover{background:#d8eee7}
 header button{background:#43586c;color:white}
 main{max-width:676px;margin:40px auto;padding:0 18px}
 h1{font-size:44px;letter-spacing:-2px;margin:0 0 14px}
@@ -28,7 +32,7 @@ header :focus-visible{outline-color:white}
 .dates button{font-size:21px;min-width:44px}
 #status:not(:empty){font-size:14px;margin:13px 0}
 #account-status:not(:empty){margin:12px 0 0;font-size:14px}
-.views{display:flex;gap:5px;background:#e7edee;border-radius:9px;padding:5px;width:max-content;margin:18px 0}
+.views{display:flex;flex-wrap:wrap;max-width:100%;gap:5px;background:#e7edee;border-radius:9px;padding:5px;width:max-content;margin:18px 0}
 .panel{background:#fff;border-radius:12px;padding:17px 22px;margin:0 0 16px;box-shadow:0 8px 30px #2c3e5010;min-width:0}
 dl{margin:0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;padding:11px 0;border-top:1px solid #eef1f3}
@@ -50,3 +54,58 @@ th:first-child{text-align:left}
 thead th{color:#526976;font-size:13px}
 #hours select{margin-inline-start:9px}
 @media(max-width:480px){main{margin:28px auto}h1{font-size:36px}.panel{padding:16px}th,td{font-size:12px}}
+
+.cardio-range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.cardio-range label { font-weight: 700; }
+.cardio-range input {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  accent-color: var(--teal-dark);
+}
+.cardio-range output { min-width: 8ch; text-align: right; font-size: 12px; }
+.cardio-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.cardio-metric h3 { font-size: 14px; margin: 0; }
+.cardio-metric span, .cardio-latest, .cardio-reading, #cardio-vo2-empty {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cardio-latest { margin: 0; font-variant-numeric: tabular-nums; }
+#cardio-resting-plot { margin: 4px 0 14px; }
+#cardio-plots:focus-visible { outline: 3px solid var(--teal-dark); outline-offset: 5px; }
+#cardio-plots svg { display: block; width: 100%; cursor: crosshair; }
+#cardio-plots svg text { font-size: 11px; fill: var(--muted); }
+.cardio-gridline { fill: none; stroke: var(--line); }
+.cardio-average { fill: none; stroke: var(--teal-dark); stroke-width: 2; stroke-linejoin: round; }
+.cardio-average-point { fill: var(--teal-dark); }
+.cardio-estimate { fill: #4569a8; }
+.cardio-guide { stroke: var(--muted); stroke-dasharray: 3 3; }
+.cardio-marker { fill: white; stroke-width: 2; }
+.cardio-marker-average { stroke: var(--teal-dark); }
+.cardio-marker-vo2 { stroke: #4569a8; }
+.cardio-vo2 { position: relative; margin-top: 4px; }
+#cardio-vo2-empty {
+  position: absolute;
+  pointer-events: none;
+  top: 45px;
+  inset-inline: 42px 16px;
+  margin: 0;
+  text-align: center;
+}
+.cardio-reading { min-height: 2.8em; margin: 8px 0 0; line-height: 1.4; }
+.cardio-reading time { color: var(--ink); font-weight: 700; }
+
+#cardio-status:not(:empty){margin:0 0 12px;font-size:14px}

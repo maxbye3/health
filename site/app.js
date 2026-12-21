@@ -1,4 +1,5 @@
 import {firebaseConfig, googleHealthClientId, ownerEmail} from './config.js';
+import {createCardioChart} from './cardio-fitness.js';
 import {localDate, shiftDate} from './calendar.mjs';
 import {activityScope, checkIdentity, fetchDay, fetchExercises, googleClient,
   healthErrorMessage, HealthError, healthScopes} from './google-health.mjs';
@@ -24,7 +25,10 @@ async function start() {
   const dateInput = byId('date');
   const report = byId('report');
   const hours = byId('hours');
-  const views = document.querySelector('.views');
+  const cardioChart = createCardioChart();
+  const dayView = byId('day-view');
+  const cardio = byId('cardio-fitness');
+  const viewButtons = ['daily', 'hourly', 'cardio'].map(byId);
   const status = byId('status');
   const generate = byId('generate');
   const activities = byId('activities');
@@ -42,6 +46,7 @@ async function start() {
   let selectionId = 0;
   let busy = false;
   let selectedView = 'daily';
+  let cardioLoaded = false;
 
   function drawActivities() {
     const rows = workouts ?? snapshot?.workouts;
@@ -53,13 +58,15 @@ async function start() {
   function draw() {
     report.replaceChildren();
     byId('hourly-table').replaceChildren();
-    views.hidden = !snapshot;
+    dayView.hidden = selectedView === 'cardio';
+    cardio.hidden = selectedView !== 'cardio' || !owner;
+    byId('hourly').disabled = !snapshot && selectedView !== 'hourly';
     report.hidden = !snapshot || selectedView !== 'daily';
     hours.hidden = !snapshot || selectedView !== 'hourly';
     drawActivities();
     if (!snapshot) return;
     if (selectedView === 'daily') renderReport(report, snapshot);
-    else renderHours(byId('hourly-table'), snapshot.hourly, byId('hourly-metric').value);
+    if (selectedView === 'hourly') renderHours(byId('hourly-table'), snapshot.hourly, byId('hourly-metric').value);
   }
 
   function controls() {
@@ -125,6 +132,9 @@ async function start() {
   onAuthStateChanged(auth, user => {
     ++selectionId;
     owner = snapshot = workouts = undefined;
+    cardioChart.connect(null);
+    cardioLoaded = false;
+    selectView('daily');
     activityStatus.textContent = '';
     busy = false;
     dashboard.hidden = true;
@@ -147,13 +157,22 @@ async function start() {
   byId('previous').addEventListener('click', () => read(shiftDate(reportDate, -1)));
   byId('next').addEventListener('click', () => read(shiftDate(reportDate, 1)));
   dateInput.addEventListener('change', () => read(dateInput.value));
-  for (const view of ['daily', 'hourly']) {
-    byId(view).addEventListener('click', () => {
-      selectedView = view;
-      for (const button of ['daily', 'hourly']) byId(button).setAttribute('aria-pressed', String(button === view));
-      draw();
+  function selectView(view) {
+    selectedView = view;
+    for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.id === view));
+    draw();
+    if (view !== 'cardio' || !owner || cardioLoaded) return;
+    const {uid} = owner;
+    cardioLoaded = true;
+    cardioChart.connect(async date => {
+      const result = await getDocFromServer(refFor(uid, date));
+      if (result.metadata.hasPendingWrites) throw new Error('Health report is awaiting confirmation.');
+      const day = result.data();
+      return {resting: day?.heart?.restingBpm, vo2: day?.activity?.vo2MaxMlKgMin};
     });
   }
+
+  for (const button of viewButtons) button.addEventListener('click', () => selectView(button.id));
   byId('hourly-metric').addEventListener('change', draw);
 
   async function showActivities(date, selection, getRequest) {
@@ -230,6 +249,11 @@ async function start() {
       });
       if (!saved || selection !== selectionId) return;
       snapshot = saved.report;
+      if (saved.replaced && cardioLoaded) {
+        cardioChart.connect(null);
+        cardioLoaded = false;
+        if (selectedView === 'cardio') selectView('cardio');
+      }
       status.textContent = !saved.replaced ? 'Existing report kept.'
         : next.unavailable?.length ? 'Saved. Some metrics are unavailable.' : 'Saved.';
       draw();
