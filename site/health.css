@@ -2,15 +2,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#f4f7f8;color:#34495e;font:16px Arial,"Helvetica Neue",sans-serif}
-.site-header{background:#2c3e50;color:white;padding:25px 20px}
-.bar,.app-links{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
-.bar{justify-content:space-between}
-.brand{display:inline-flex;align-items:center;gap:12px;font-size:clamp(19px,3vw,25px);font-weight:800;letter-spacing:-.035em}
-.brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:7px;background:#1abc9c;color:#173f3a}
-.app-links{margin-top:16px}
-.app-links a{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:white}
-.app-links a:hover{background:#d8eee7}
-header button{background:#43586c;color:white}
+#sign-out{margin-bottom:16px}
 main{max-width:676px;margin:40px auto;padding:0 18px}
 h1{font-size:44px;letter-spacing:-2px;margin:0 0 14px}
 h2{font-size:19px;margin:1px 0 9px}

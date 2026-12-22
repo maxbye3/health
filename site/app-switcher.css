@@ -1,0 +1,34 @@
+.app-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px clamp(16px, 4vw, 25px);
+  background: #2a3a4a;
+}
+
+.app-switcher > a {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #dce3e7;
+  border-radius: 12px;
+  background: #fff;
+  color: #3b586c;
+}
+
+.app-switcher > a:hover {
+  background: #e2f3ee;
+}
+
+.app-switcher > a:focus-visible {
+  outline: 3px solid #68dac5;
+  outline-offset: 3px;
+}
+
+.app-switcher svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}

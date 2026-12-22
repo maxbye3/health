@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="todos" viewBox="0 0 32 32" fill="none"><rect x="5" y="3" width="22" height="26" rx="3" fill="#e2f3ee" stroke="#397568" stroke-width="2"/><path d="m9 10 2 2 3-4m-5 11 2 2 3-4m4-7h5m-5 9h5" stroke="#397568" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="cal" viewBox="0 0 32 32"><g fill="#3b586c"><rect x="9" y="13" width="14" height="6" rx="1"/><rect x="6" y="6" width="5" height="20" rx="2"/><rect x="2" y="10" width="4" height="12" rx="1.5"/><rect x="21" y="6" width="5" height="20" rx="2"/><rect x="26" y="10" width="4" height="12" rx="1.5"/></g></symbol>
+  <symbol id="pomodoro" viewBox="0 0 64 64"><path fill="#e74c3c" d="M55 25c9 16-2 34-23 34S0 41 9 25c5-8 14-9 23-5 9-4 18-3 23 5Z"/><path fill="#c0392b" d="M45 22c14 12 6 31-13 34 19 2 32-15 23-31-3-5-6-6-10-7Z"/><path fill="#16a085" d="m32 9 5 9 12-3-7 9 5 7-13-5-11 6 3-9-11-5 13-1Z"/><path d="M32 18c-1-6 1-10 5-13" stroke="#16a085" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M17 32c-2 3-2 8 0 11" stroke="#f9b1a7" stroke-width="4" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="solar" viewBox="0 0 32 32"><g fill="none" stroke="#bd871f" stroke-width="2.2" stroke-linecap="round"><circle cx="16" cy="12" r="5" fill="#f6d77c"/><path d="M16 2v2M6 12H4m24 0h-2M7.5 3.5 9 5m15.5-1.5L23 5M8 19l-1.5 1.5m17-1.5 1.5 1.5"/></g><path d="M8 23h16l3 7H5z" fill="#34495e" stroke="#34495e" stroke-linejoin="round"/><path d="m12 23-1 7m9-7 1 7M7 26.5h18" stroke="#9ad4d0" stroke-width="1.2"/></symbol>
+  <symbol id="japanese" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="15" fill="#0f8273"/>
+  <g fill="none" stroke="#fffdf5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 25h32c-1 13-3 25-8 25h-6"/>
+    <path d="M34 14c-1 17-5 28-19 37"/>
+  </g>
+</symbol>
+</svg>

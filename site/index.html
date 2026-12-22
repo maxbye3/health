@@ -6,17 +6,19 @@
   <meta name="theme-color" content="#2c3e50">
   <title>Health</title>
   <link rel="stylesheet" href="./health.css">
+<link rel="stylesheet" href="app-switcher.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="bar"><span class="brand"><span class="brand-mark" aria-hidden="true">♥</span>Health</span><button id="sign-out" type="button" hidden>Sign out</button></div>
-    <nav class="app-links" aria-label="Apps">
-      <a href="https://maxbye3.github.io/Todos/" aria-label="Todos" title="Todos"><img src="./assets/checklist.svg" width="28" height="28" alt=""></a>
-      <a href="/cal/" aria-label="Calendar" title="Calendar"><img src="./assets/dumbbell.svg" width="28" height="28" alt=""></a>
-      <a href="/pomodoro/" aria-label="Pomodoro" title="Pomodoro"><img src="./assets/tomato.svg" width="28" height="28" alt=""></a>
-    </nav>
-  </header>
+  <nav class="app-switcher" aria-label="Apps">
+    <a href="https://maxbye3.github.io/Todos/" aria-label="Todos" title="Todos"><svg aria-hidden="true"><use href="app-switcher.svg#todos"></use></svg></a>
+    <a href="https://maxbye.co/cal/" aria-label="Calendar" title="Calendar"><svg aria-hidden="true"><use href="app-switcher.svg#cal"></use></svg></a>
+    <a href="https://maxbye.co/pomodoro/" aria-label="Pomodoro" title="Pomodoro"><svg aria-hidden="true"><use href="app-switcher.svg#pomodoro"></use></svg></a>
+    <a href="https://maxbye.co/solar/" aria-label="Solar" title="Solar"><svg aria-hidden="true"><use href="app-switcher.svg#solar"></use></svg></a>
+    <a href="https://maxbye.co/japanese/" aria-label="Japanese" title="Japanese"><svg aria-hidden="true"><use href="app-switcher.svg#japanese"></use></svg></a>
+  </nav>
+
   <main>
+    <button id="sign-out" type="button" hidden>Sign out</button>
     <section class="panel" id="account">
       <button id="sign-in" type="button" hidden>Sign in with Google</button>
       <p role="status" id="account-status">Loading…</p>
