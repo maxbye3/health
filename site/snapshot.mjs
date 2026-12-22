@@ -9,6 +9,10 @@ const scale = (value, factor) => {
   const parsed = number(value);
   if (parsed !== undefined) return Math.round(parsed * factor * 1000) / 1000;
 };
+const vo2Reading = value => {
+  const parsed = number(value);
+  if (parsed > 0 && parsed <= 100) return parsed;
+};
 const seconds = value => typeof value === 'string' ? number(value.replace(/s$/, '')) : undefined;
 const minutes = value => scale(seconds(value), 1 / 60);
 const duration = (start, end) => {
@@ -142,6 +146,10 @@ export function buildSnapshot(date, fetchedAt, {output, unavailable}) {
   const rollup = type => output.get(type)?.daily;
   const records = type => output.get(type)?.records ?? [];
   const first = type => records(type)[0];
+  const dailyVo2 = records('daily-vo2-max').find(point => vo2Reading(point.vo2Max));
+  const sampledVo2 = () => records('vo2-max')
+    .filter(point => vo2Reading(point.vo2Max))
+    .sort((a, b) => Date.parse(b.sampleTime?.physicalTime) - Date.parse(a.sampleTime?.physicalTime))[0]?.vo2Max;
   const food = rollup('nutrition-log');
   const nutrientGrams = entries(food?.nutrients, 'nutrient', item => number(item.quantity?.gramsSum));
   const spo2 = first('daily-oxygen-saturation');
@@ -169,9 +177,9 @@ export function buildSnapshot(date, fetchedAt, {output, unavailable}) {
         'heartRateZone', zone => zone.kcal),
       elevationGainM: scale(rollup('altitude')?.gainMillimetersSum, 0.001),
       swimStrokes: number(rollup('swim-lengths-data')?.strokeCountSum),
-      vo2MaxMlKgMin: first('daily-vo2-max')?.vo2Max,
+      vo2MaxMlKgMin: vo2Reading(dailyVo2?.vo2Max ?? sampledVo2()),
       cardioFitnessLevel: first('daily-vo2-max')?.cardioFitnessLevel,
-      runningVo2MaxMlKgMin: rollup('run-vo2-max')?.rateAvg,
+      runningVo2MaxMlKgMin: vo2Reading(rollup('run-vo2-max')?.rateAvg),
       averageSpeedKmh: scale(rollup('speed')?.millimetersPerSecondAvg, 0.0036),
       cadenceSpm: rollup('step-cadence')?.stepsPerMinuteAvg,
       strideLengthMm: rollup('stride-length')?.millimetersAvg,
@@ -232,6 +240,9 @@ export function buildSnapshot(date, fetchedAt, {output, unavailable}) {
 export function canReplace(current, next) {
   if (!current) return true;
   const priorGaps = new Set(current.unavailable ?? []);
+  if (!vo2Reading(current.activity?.vo2MaxMlKgMin) || vo2Reading(next.activity?.vo2MaxMlKgMin)) {
+    priorGaps.add('vo2-max');
+  }
   return next.fetchedAt >= current.fetchedAt &&
     (next.unavailable ?? []).every(type => priorGaps.has(type));
 }

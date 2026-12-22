@@ -86,11 +86,42 @@ test('workouts fetched for display keep their details and stay out of snapshots'
   assert.equal(Object.hasOwn(snapshot, 'workouts'), false);
 });
 
+test('daily and standalone VO₂ max flow into the health report', async () => {
+  const date = '2026-10-25';
+  const result = await fetchDay({date, request: async url => {
+    const {pathname, searchParams} = new URL(url);
+    if (pathname.endsWith('/vo2-max/dataPoints:reconcile')) {
+      assert.equal(searchParams.get('filter'),
+        'vo2_max.sample_time.civil_time >= "2026-10-25" AND vo2_max.sample_time.civil_time < "2026-10-26"');
+      return {dataPoints: [
+        {vo2Max: {vo2Max: 46, sampleTime: {physicalTime: '2026-10-25T08:00:00Z'}}},
+        {vo2Max: {vo2Max: 47, sampleTime: {physicalTime: '2026-10-25T09:00:00Z'}}},
+        {vo2Max: {vo2Max: 0, sampleTime: {physicalTime: '2026-10-25T10:00:00Z'}}},
+      ]};
+    }
+    if (pathname.endsWith('/run-vo2-max/dataPoints:dailyRollUp')) {
+      return {rollupDataPoints: [{runVo2Max: {rateAvg: 44}}]};
+    }
+    return {};
+  }});
+  const received = '2026-10-26T00:00:10.000Z';
+  const sampled = buildSnapshot(date, received, result);
+  assert.equal(sampled.activity.vo2MaxMlKgMin, 47);
+  assert.equal(sampled.activity.runningVo2MaxMlKgMin, 44);
+  assert.doesNotMatch(JSON.stringify(sampled), /sampleTime|physicalTime/);
+
+  result.output.set('daily-vo2-max', {records: [{vo2Max: 45}]});
+  assert.equal(buildSnapshot(date, received, result).activity.vo2MaxMlKgMin, 45);
+});
+
 test('retries preserve newer or more complete reports', () => {
   const current = {fetchedAt: '2026-12-19T08:00:00.000Z', unavailable: ['speed']};
   assert.equal(canReplace(current, {fetchedAt: '2026-12-19T08:10:00.000Z'}), true);
   assert.equal(canReplace(current, {fetchedAt: '2026-12-19T08:10:00.000Z', unavailable: ['sleep']}), false);
   assert.equal(canReplace(current, {fetchedAt: '2026-12-19T07:00:00.000Z'}), false);
+  const noSampleAccess = {fetchedAt: '2026-12-19T08:10:00.000Z', unavailable: ['vo2-max']};
+  assert.equal(canReplace(current, noSampleAccess), true);
+  assert.equal(canReplace({...current, activity: {vo2MaxMlKgMin: 45}}, noSampleAccess), false);
 });
 
 test('unexpected API failures stop the write, and optional access gaps stay explicit', async () => {

@@ -109,6 +109,7 @@ const rollups = [
 const records = [
   ['activity-level', activity, 'interval.start_time'],
   ['daily-vo2-max', activity, 'date'],
+  ['vo2-max', activity, 'sample_time.civil_time'],
   ['daily-heart-rate-variability', metrics, 'date'],
   ['daily-resting-heart-rate', metrics, 'date'],
   ['daily-oxygen-saturation', metrics, 'date'],
