@@ -107,6 +107,7 @@ function sleepSummary(record) {
   return {
     startAt, endAt, main: record.metadata?.mainSleep, nap: record.metadata?.nap,
     asleepMin: number(summary?.minutesAsleep) ?? total(['light', 'deep', 'rem', 'asleep'].map(stage => stageMinutes[stage])),
+    fallAsleepMin: number(summary?.minutesToFallAsleep),
     stageMinutes,
   };
 }

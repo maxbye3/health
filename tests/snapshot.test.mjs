@@ -40,7 +40,7 @@ test('Google response pagination preserves measured zero and DST hours', async (
     assert.doesNotMatch(path, /\/exercise\//);
     if (path.endsWith('/sleep/dataPoints:reconcile')) {
       assert.match(new URL(url).searchParams.get('filter'), /sleep.interval.civil_end_time/);
-      return {dataPoints: [{sleep: {summary: {minutesAsleep: '420', stagesSummary: [
+      return {dataPoints: [{sleep: {summary: {minutesAsleep: '420', minutesToFallAsleep: '0', stagesSummary: [
         {type: 'LIGHT', minutes: '230'}, {type: 'DEEP', minutes: '90'}, {type: 'REM', minutes: '100'},
       ]}, stages: [{startTime: '2026-10-25T00:05:00Z'}]}}]};
     }
@@ -58,6 +58,7 @@ test('Google response pagination preserves measured zero and DST hours', async (
     await fetchDay({date, request, scopes: healthScopes}));
   assert.deepEqual(snapshot.hourly.map(row => row.steps), [0, 12]);
   assert.equal(snapshot.sleep.sessions[0].stageMinutes.deep, 90);
+  assert.equal(snapshot.sleep.sessions[0].fallAsleepMin, 0);
   assert.equal(snapshot.heart.ecg.length, 1);
   assert.deepEqual(snapshot.activity.activityLevelMinutes, {moderately_active: 10});
   assert.doesNotMatch(JSON.stringify(snapshot), /waveformSamples|exerciseEvents|"stages"|gps/);
